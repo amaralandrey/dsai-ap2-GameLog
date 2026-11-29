@@ -1,4 +1,5 @@
 import os
+import re
 import secrets
 from urllib.parse import urlencode
 
@@ -19,6 +20,14 @@ CSRF_ISENTAS = {"/jobs/ciclo"}  # autenticadas por Bearer, sem cookie (JOB-11)
 CSRF_ISENTOS_PREFIXOS = ("/api/v2/",)
 
 
+def versao():
+    commit = os.environ.get("RENDER_GIT_COMMIT", "")
+    slug = os.environ.get("RENDER_GIT_REPO_SLUG", "")
+    if not re.fullmatch(r"[0-9a-f]{7,40}", commit):
+        return None, None
+    return commit, slug if re.fullmatch(r"[\w.-]+/[\w.-]+", slug, re.ASCII) else None
+
+
 def create_app(config=None):
     app = Flask(__name__)
     app.config.update(
@@ -33,6 +42,7 @@ def create_app(config=None):
         PROXY_CAPAS_ATIVO=True,
         MAX_CONTENT_LENGTH=20 * 1024 * 1024,
     )
+    app.config["VERSAO"], app.config["VERSAO_REPO"] = versao()
     app.config.update(config or {})
     if app.config["PRODUCAO"]:
         if not app.config["SECRET_KEY"]:  # chave aleatória por worker derrubaria as sessões entre os 2 workers
