@@ -50,6 +50,6 @@
   {% endfor %}
   {% block content %}{% endblock %}
 </main>
-<footer><a href="/estatisticas">Estatísticas do catálogo</a> · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos</a> · <a href="/privacidade/menores">Proteção de menores</a> · <a href="/denunciar-risco-a-menor">Denunciar risco a menor</a> · GameLog — Projeto AP2 DSAI 2026.</footer>
+<footer><a href="/estatisticas">Estatísticas do catálogo</a> · <a href="/privacidade">Privacidade</a> · <a href="/termos">Termos</a> · <a href="/privacidade/menores">Proteção de menores</a> · <a href="/denunciar-risco-a-menor">Denunciar risco a menor</a> · GameLog — Projeto AP2 DSAI 2026.{% if config.VERSAO %} · versão {% if config.VERSAO_REPO %}<a href="https://github.com/{{ config.VERSAO_REPO }}/commit/{{ config.VERSAO }}">{{ config.VERSAO[:7] }}</a>{% else %}{{ config.VERSAO[:7] }}{% endif %}{% endif %}</footer>
 </body>
 </html>
