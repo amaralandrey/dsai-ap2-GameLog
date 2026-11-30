@@ -69,6 +69,13 @@ def test_chv_02_limites_de_participantes(n):
         ch.eliminacao_simples(nomes(n))
 
 
+@pytest.mark.parametrize("montar", [ch.eliminacao_simples, ch.eliminacao_dupla, ch.pontos_corridos,
+                                    lambda ps: ch.suico(ps, [], 1)])
+def test_chv_01_participante_repetido_e_recusado(montar):
+    with pytest.raises(ValueError, match="participante repetido"):
+        montar(["p1", "p2", "p1"])
+
+
 # ---------- CHV-08, CHV-10, CHV-12 ----------
 def test_chv_08_resultados_invalidos():
     chave = ch.eliminacao_simples(nomes(4))
@@ -290,6 +297,12 @@ def test_chv_05_mesma_pontuacao_juntos_e_bye_para_o_ultimo():
     assert [(p.a, p.b) for p in r2] == [("p2", "p3"), ("p5", "p1"), ("p4", BYE)]
     with pytest.raises(ResultadoInvalido, match="faltam resultados da rodada 1: S1-2"):
         ch.suico(ps, resultados[:1], 2)
+
+
+def test_chv_05_bye_vale_3_pontos():
+    resultados = [("S1-1", "p2", 0, 1), ("S1-2", "p3", 1, 0)]
+    pontos = {l.participante: l.pontos for l in ch.classificacao("suico", nomes(5), resultados)}
+    assert pontos == {"p1": 0, "p2": 3, "p3": 3, "p4": 0, "p5": 3}
 
 
 def test_chv_05_revanche_so_sem_alternativa():
