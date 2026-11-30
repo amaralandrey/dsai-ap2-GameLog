@@ -91,6 +91,13 @@ def test_dia_02_hoje_em_belem_vale_amanha_nao(app, ana):
     assert len(sessoes(app)) == 1
 
 
+def test_dia_02_regra_comum_da_importacao_recusa_amanha():
+    from app.diario import problema_entre
+
+    assert problema_entre(date(2026, 11, 16), 60, None, []) is None
+    assert problema_entre(date(2026, 11, 17), 60, None, []) == "A data não pode estar no futuro"
+
+
 @pytest.mark.parametrize("antes,depois", [(None, "jogando"), ("planejado", "jogando"), ("jogando", "jogando"),
                                           ("jogado", "jogado"), ("abandonado", "abandonado")])
 def test_dia_03_status_a_partir_de_cada_ponto(app, ana, antes, depois):
