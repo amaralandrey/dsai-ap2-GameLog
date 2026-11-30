@@ -16,6 +16,7 @@ from . import serializadores
 from .diario import pode_ver_perfil
 from .diario_import import sem_formula
 from .listas import MAX_ITEMS, MAX_LISTS, get_list
+from .menores.classificacao import pode_ver
 from .menores.politica import visibilidade_padrao
 from .models import (
     LOJAS, NOMES_DAS_LOJAS, STATUSES, Game, GameList, Genre, JogoFonte, ListaInteligente, ListItem, Review,
@@ -372,7 +373,7 @@ def exportar_comum(lid, formato):
         abort(404)
     gl, own = get_list(lid)
     itens = ListItem.query.filter_by(list_id=gl.id).options(joinedload(ListItem.game)).order_by(ListItem.position)
-    games = [i.game for i in itens if own or i.game.removed_at is None]
+    games = [i.game for i in itens if own or (i.game.removed_at is None and pode_ver(current_user(), i.game))]
     return exportar(gl.name, f"/listas/{lid}", gl.public, gl.user_id, games, formato)
 
 
