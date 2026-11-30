@@ -236,6 +236,23 @@ def test_dir_09_oposicao_tira_as_notas_dos_vizinhos(app):
 
 
 # ---------- DIR-10 ----------
+def test_dir_10_vence_logo_so_ate_3_dias(app):
+    ana = make_user(app, "ana")
+    make_user(app, "chefe", role="admin")
+    admin = cliente(app, "chefe")
+    with app.app_context():
+        u = db.session.get(User, ana)
+        p = direitos.novo_pedido(u, "informacao", "Informação", "com quem", u.email)
+        p.prazo_em = now() + timedelta(days=3, hours=12)
+        db.session.commit()
+        pid = p.id
+    assert "vence em até 3 dias" not in admin.get("/admin/privacidade/pedidos").get_data(as_text=True)
+    with app.app_context():
+        db.session.get(PedidoTitular, pid).prazo_em = now() + timedelta(days=2, hours=12)
+        db.session.commit()
+    assert "vence em até 3 dias" in admin.get("/admin/privacidade/pedidos").get_data(as_text=True)
+
+
 def test_dir_10_fila_com_atraso_e_resposta_obrigatoria(app):
     ana = make_user(app, "ana")
     make_user(app, "chefe", role="admin")
