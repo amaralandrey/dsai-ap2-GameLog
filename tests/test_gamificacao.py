@@ -343,14 +343,14 @@ def test_gam_12_nao_admin_recebe_403(base):
 # ---------- GAM-13 ----------
 def test_gam_13_recalcular_sem_aviso_para_antigas(base):
     with base.app_context():
-        a = uid(base)
+        a, base_utc = uid(base), datetime(2026, 11, 16, 15, 0)
         for i, g in enumerate(Game.query.order_by(Game.id).limit(5)):
-            db.session.add(Review(user_id=a, game_id=g.id, score=7, created_at=now() - timedelta(days=30 - i)))
+            db.session.add(Review(user_id=a, game_id=g.id, score=7, created_at=base_utc - timedelta(days=30 - i)))
         db.session.commit()
     r = base.test_cli_runner().invoke(args=["conquistas", "recalcular", "--usuario", "ana"])
     assert r.output.strip().startswith("usuarios=1 desbloqueadas=")
     assert desbloqueou(base, "critico") and desbloqueou(base, "pioneiro")
-    assert tem(base, "critico").desbloqueada_em.date() == (now() - timedelta(days=26)).date()
+    assert tem(base, "critico").desbloqueada_em.date() == date(2026, 10, 21)
     with base.app_context():
         assert Notificacao.query.filter_by(tipo="conquista").count() == 0
         assert Activity.query.filter_by(kind="conquista").count() == 0

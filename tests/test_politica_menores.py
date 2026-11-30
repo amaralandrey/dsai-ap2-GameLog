@@ -392,8 +392,23 @@ def test_pmn_06_historico_de_menor_fora_de_col_e_afi(app):
     assert "Afinidade" not in ana.get("/u/teen").get_data(as_text=True)
 
 
+
+def test_pmn_04_adolescente_de_perfil_publico_fica_fora_do_ranking_global(app):
+    from app.models import ExtratoXP
+
+    criar(app, "ana")
+    criar(app, "teen", "adolescente")
+    with app.app_context():
+        usuario("teen").perfil_privado = False
+        for nome in ("ana", "teen"):
+            db.session.add(ExtratoXP(user_id=usuario(nome).id, origem_tipo="ajuste", origem_id="1", xp=50,
+                                     motivo="t", created_at=datetime(2026, 11, 10)))
+        db.session.commit()
+    html = app.test_client().get("/rankings?escopo=global").get_data(as_text=True)
+    assert ">ana</a>" in html and ">teen</a>" not in html
+
 # ---------- PMN-07 ----------
-@pytest.mark.parametrize("tipo", politica.SEM_ENGAJAMENTO)
+@pytest.mark.parametrize("tipo", ["sequencia", "oferta", "preco_alvo"])
 def test_pmn_07_notificacao_de_engajamento_descartada_para_menor(app, tipo):
     criar(app, "ana")
     criar(app, "teen", "adolescente")

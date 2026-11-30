@@ -252,6 +252,18 @@ def test_hrs_07_previa_expira_em_uma_hora(app, ana):
     assert ana.post(f"/diario/importar/{pid}/confirmar").status_code == 404
 
 
+def test_hrs_07_previa_vale_ate_uma_hora(app, ana):
+    from datetime import timedelta
+
+    pid, _ = previa(app, ana, "data,jogo,duracao\n2026-11-01,hades,90\n")
+    with app.app_context():
+        p = db.session.get(PreviaImportacao, pid)
+        p.created_at -= timedelta(minutes=59)
+        db.session.commit()
+    assert ana.post(f"/diario/importar/{pid}/confirmar").status_code == 302
+    assert [s.duracao_min for s in sessoes(app)] == [90]
+
+
 def test_hrs_08_reenvio_e_repeticao_no_arquivo_sao_duplicadas(app, ana):
     texto = "data,jogo,duracao,inicio,zerei\n2026-11-01,hades,90,20:00,sim\n2026-11-01,hades,90,20:00,sim\n"
     pid, linhas = previa(app, ana, texto)

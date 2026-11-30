@@ -66,6 +66,13 @@ def test_cad04_bloqueio_apos_5_falhas(client, app):
     assert r.status_code == 429
 
 
+def test_cad04_quatro_falhas_ainda_entram(client, app):
+    make_user(app)
+    for _ in range(4):
+        client.post("/entrar", data={"email": "ana@ex.com", "password": "x"})
+    assert login(client).status_code == 302
+
+
 def test_cad05_logout_invalida_sessao_no_servidor(client, app):
     make_user(app)
     login(client)

@@ -331,6 +331,13 @@ def test_prg_10_aviso_semanal(base, relogio, monkeypatch):
     assert r.output.strip() == "avisados=0"
 
 
+def test_prg_10_sequencia_de_uma_semana_nao_avisa(base, relogio):
+    semana(base, relogio, 2026, 11, 9, 10)
+    relogio.ir(2026, 11, 22, 20, 0)
+    with base.app_context():
+        assert progressao.avisar_sequencias() == 0
+
+
 def test_prg_10_sem_aviso_com_tipo_desligado_ou_quem_ja_agiu(base, relogio):
     from app.models import PreferenciaNotificacao
 

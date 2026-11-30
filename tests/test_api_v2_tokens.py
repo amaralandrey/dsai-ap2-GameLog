@@ -95,6 +95,18 @@ def test_ap2_01_expirado_nao_conta_no_limite(app, monkeypatch):
         assert validar(user, MultiDict({"nome": "x", "escopos": "ler", "dias": "30"}))[1] == {}
 
 
+def test_ap2_03_token_vence_no_instante_exato(app, monkeypatch):
+    from app.tokens import autenticar
+
+    relogio(monkeypatch, datetime(2026, 11, 20, 10, 0))
+    texto = token(app, dias=30)
+    with app.app_context():
+        relogio(monkeypatch, datetime(2026, 12, 20, 9, 59))
+        assert autenticar(texto) is not None
+        relogio(monkeypatch, datetime(2026, 12, 20, 10, 0))
+        assert autenticar(texto) is None
+
+
 def test_ap2_03_autenticar_recusa_expirado_revogado_desconhecido(app, monkeypatch):
     from app.tokens import autenticar, revogar
 
