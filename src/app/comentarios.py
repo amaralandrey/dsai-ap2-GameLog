@@ -1,6 +1,6 @@
 from flask import Blueprint, abort, flash, redirect, request
 
-from .bloqueios import bloqueado_entre
+from .diario import pode_ver_perfil
 from .menores.politica import pode
 from .models import Comment, Review, db
 from .gamificacao import emitir_evento
@@ -21,7 +21,9 @@ def back(review, comment=None):
 @login_required
 def add(rid):
     review = db.get_or_404(Review, rid)
-    if review.hidden or review.game.removed_at or bloqueado_entre(current_user(), review.user_id):  # COM-05, BLQ-05
+    if review.hidden or review.game.removed_at:  # COM-05
+        abort(404)
+    if not pode_ver_perfil(current_user(), review.user):  # BLQ-05, DIA-13
         abort(404)
     if not pode(current_user(), "comentar", review):
         abort(403)  # PMN-10: na avaliação de um menor, só ele e quem ele aprovou

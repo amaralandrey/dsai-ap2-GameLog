@@ -353,3 +353,23 @@ def test_dia_13_feed_e_pagina_do_jogo_escondem_e_a_media_nao_muda(privada):
     assert "Jogo Teste" not in cliente(privada, "bia").get("/feed").get_data(as_text=True)
     api = cliente(privada).get("/api/jogos/jogo-teste/avaliacoes").get_json()
     assert api["items"] == [] and api["total"] == 0
+
+
+def test_dia_13_quem_nao_ve_o_perfil_nao_curte_nem_comenta(privada):
+    from app.models import Comment, Game, Like, Notificacao
+
+    with privada.app_context():
+        r = Review(user_id=uid(privada, "ana"), game_id=Game.query.one().id, score=2, text="resenha da ana")
+        db.session.add(r)
+        db.session.commit()
+        rid = r.id
+    bia = cliente(privada, "bia")
+    assert bia.post(f"/avaliacoes/{rid}/curtir").status_code == 404
+    assert bia.post(f"/avaliacoes/{rid}/comentar", data={"text": "oi"}).status_code == 404
+    carla = cliente(privada, "carla")
+    assert carla.post(f"/avaliacoes/{rid}/curtir").status_code == 302
+    assert carla.post(f"/avaliacoes/{rid}/comentar", data={"text": "oi"}).status_code == 302
+    with privada.app_context():
+        assert [x.user_id for x in Like.query.all()] == [uid(privada, "carla")]
+        assert [x.user_id for x in Comment.query.all()] == [uid(privada, "carla")]
+        assert Notificacao.query.filter_by(ator_id=uid(privada, "bia")).count() == 0
