@@ -355,6 +355,27 @@ def test_rsp_10_menor_nao_mexe_na_supervisao(app, familia):
     assert vinculos(app)[0].ativo
 
 
+@pytest.mark.parametrize("preservada", [False, True])
+def test_rsp_10_responsavel_que_sai_desfaz_o_vinculo_e_a_supervisao_fica(app, familia, preservada):
+    vincular(app)
+    mae = cliente(app, "mae")
+    mae.post(f"/responsavel/{familia['lia']}/controles", data={"comentarios": "1"})
+    mae.post(f"/responsavel/{familia['lia']}/bloquear/{familia['estranho']}")
+    if preservada:
+        with app.app_context():
+            db.session.get(User, familia["mae"]).preservar_ate = tempo.agora_utc() + timedelta(days=90)
+            db.session.commit()
+    mae.post("/conta/excluir", data={"senha": "senha1234", "username": "mae"})
+    with app.app_context():
+        lia = db.session.get(User, familia["lia"])
+        assert lia.aguardando_responsavel
+        assert ControleParental.query.filter_by(menor_id=lia.id).one().comentarios
+        assert Bloqueio.query.filter_by(bloqueador_id=lia.id, bloqueado_id=familia["estranho"]).count() == 1
+        assert retencao.pendentes_vencidas(tempo.agora_utc() + timedelta(days=31)) == []
+    assert not vinculos(app)[0].ativo
+    assert "convide outro responsável" in notificacoes(app, familia["lia"])[-1]
+
+
 def test_rsp_10_desvincular_volta_a_esperar_sem_outro_vinculo(app, familia):
     conta(app, "pai")
     vincular(app)
