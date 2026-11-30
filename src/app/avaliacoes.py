@@ -25,7 +25,7 @@ def delete_review(review):
     com a trilha, sem a avaliação."""
     from .denuncias import preservado
 
-    if preservado(review):
+    if preservado(review) or any(preservado(c) for c in review.comments):
         review.hidden = True
         return
     Like.query.filter_by(review_id=review.id).delete()

@@ -244,6 +244,17 @@ def test_den_09_conteudo_preservado_nao_e_apagado(app, mundo):
         assert Report.query.count() == 2
 
 
+def test_den_09_comentario_preservado_segura_a_avaliacao_de_outra_pessoa(app, mundo):
+    bia = cliente(app, "bia")
+    bia.post(f"/denunciar/comentario/{mundo['comentario']}", data={**GRAVE, "subcategoria": "aliciamento"})
+    with app.app_context():
+        rid = db.session.get(Comment, mundo["comentario"]).review_id
+    bia.post(f"/avaliacoes/{rid}/apagar")
+    with app.app_context():
+        assert db.session.get(Review, rid).hidden
+        assert db.session.get(Comment, mundo["comentario"]).text == "comentário da ana"
+        assert Report.query.one().alvo_id == mundo["comentario"]
+
 def test_den_09_exclusao_preservada_desliga_e_o_expurgo_anonimiza_depois(app, mundo):
     denunciar_review(cliente(app, "bia"), mundo, GRAVE)
     cliente(app, "ana").post("/conta/excluir", data={"senha": "senha1234", "username": "ana"})
