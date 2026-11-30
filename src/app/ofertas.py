@@ -218,7 +218,7 @@ def avaliar_jogo(game_id, desde):
     alvo_url = f"/jogos/{game.slug}"
     if novas:
         q = (db.session.query(User, Consentimento).join(Status, Status.user_id == User.id)
-             .filter(Status.game_id == game_id, Status.value == "planejado"))
+             .filter(Status.game_id == game_id, Status.value == "planejado", User.suspensa_em.is_(None)))
         for user, linha in _com_consentimento(q, User.id).order_by(User.id):
             if not consentimentos.vale(linha, user):
                 continue
@@ -231,7 +231,7 @@ def avaliar_jogo(game_id, desde):
         return
     q = (db.session.query(AlertaPreco, User, Consentimento).join(User, User.id == AlertaPreco.user_id)
          .filter(AlertaPreco.game_id == game_id, AlertaPreco.disparado_em.is_(None),
-                 AlertaPreco.preco_alvo_centavos >= barato.preco_centavos))
+                 AlertaPreco.preco_alvo_centavos >= barato.preco_centavos, User.suspensa_em.is_(None)))
     for alerta, user, linha in _com_consentimento(q, User.id).order_by(AlertaPreco.id):
         if not consentimentos.vale(linha, user):
             continue

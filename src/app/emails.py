@@ -201,6 +201,8 @@ def motivo_supressao(email):
     finalidade = CONSENTIMENTO_DO_TIPO.get(email.tipo)
     if finalidade and not tem_consentimento(email.user, finalidade):
         return f"sem consentimento {finalidade}"
+    if finalidade and email.user.suspensa_em is not None:
+        return "conta suspensa"
     if not email_engajamento_liberado(email.user, email.tipo):
         return "política de menores"
     return None
