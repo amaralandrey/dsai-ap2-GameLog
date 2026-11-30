@@ -314,6 +314,18 @@ def test_eml_05_supressao_por_consentimento(app, smtp, monkeypatch):
     assert linha(app, eid).status == "enviado" and len(smtp.enviadas) == 1
 
 
+
+def test_eml_05_conta_suspensa_nao_recebe_oferta(app, smtp, monkeypatch):
+    ana = usuario(app)
+    ligar_email(app, ana, "oferta")
+    monkeypatch.setattr(emails, "tem_consentimento", lambda user, finalidade: True)
+    with app.app_context():
+        db.session.get(User, ana).suspensa_em = tempo.agora_utc()
+        db.session.commit()
+    eid = oferta(app, ana)
+    rodar(app)
+    assert (linha(app, eid).status, linha(app, eid).erro) == ("suprimido", "conta suspensa") and smtp.enviadas == []
+
 def test_eml_05_supressao_por_conta_excluida(app, smtp, monkeypatch):
     eid = enviar(app, usuario(app))
     monkeypatch.setattr(emails, "conta_excluida", lambda user: True)

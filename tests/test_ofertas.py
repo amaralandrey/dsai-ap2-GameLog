@@ -254,6 +254,22 @@ def test_ofr_05_job_de_precos_avalia_os_jogos_que_mudaram(app, monkeypatch):
 
 
 # ---------- OFR-06 ----------
+def test_ofr_06_conta_suspensa_nao_recebe_oferta_nem_preco_alvo(app):
+    gid = jogo(app)
+    uid = pessoa(app, wishlist=(gid,))
+    alertar(app, uid, gid, 3000)
+    with app.app_context():
+        db.session.get(User, uid).suspensa_em = agora()
+        db.session.commit()
+    preco(app, gid, "steam", 5000, horas=48)
+    inicio = agora() - timedelta(minutes=1)
+    preco(app, gid, "steam", 2500, desconto=50)
+    avaliar(app, gid, inicio)
+    assert avisos(app) == []
+    with app.app_context():
+        assert AlertaPreco.query.one().disparado_em is None
+
+
 def test_ofr_06_preco_alvo_avisa_e_nao_repete_ate_editar(app):
     gid = jogo(app)
     uid = pessoa(app)
