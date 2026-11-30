@@ -96,6 +96,11 @@ def test_rtn01_expurgo_apaga_so_o_vencido_de_cada_modelo_e_audita(app, relogio):
         assert AuditLog.query.filter_by(action="velho").count() == 0
 
 
+def test_rtn01_linha_no_instante_do_prazo_ainda_fica(app, relogio):
+    tentativas(app, 30)
+    assert expurgar(app)["login_attempt"] == 0 and contar(app, LoginAttempt) == 1
+
+
 def test_rtn01_tarefa_diaria_pela_fila(app, relogio):
     tentativas(app, 40)
     assert "expurgo" in TAREFAS
