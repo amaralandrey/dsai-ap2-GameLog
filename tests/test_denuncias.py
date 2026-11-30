@@ -180,6 +180,20 @@ def test_den_06_suspender_e_restaurar(app, mundo):
     assert app.test_client().get("/u/ana").status_code == 404
 
 
+
+def test_den_06_conta_suspensa_some_das_paginas_derivadas_e_da_api(app, mundo):
+    bia = cliente(app, "bia")
+    bia.post(f"/denunciar/perfil/{mundo['ana']}", data=LEVE)
+    root = cliente(app, "root")
+    decidir(root, reports(app)[0].id, "suspender")
+    for c in (app.test_client(), bia):
+        for url in ("/u/ana/diario", "/u/ana/conquistas", "/u/ana/seguidores", "/api/v2/usuarios/ana"):
+            assert c.get(url).status_code == 404, url
+        for url in ("/jogos/hades", "/api/jogos/hades/avaliacoes", "/api/v2/jogos/hades/avaliacoes"):
+            assert "texto da ana" not in c.get(url).get_data(as_text=True), url
+    assert root.get("/u/ana/diario").status_code == 200
+    assert "texto da ana" in root.get("/jogos/hades").get_data(as_text=True)
+
 # ---------- DEN-07 ----------
 def test_den_07_autor_notificado_e_recurso_unico(app, mundo):
     make_user(app, "root2", role="admin")

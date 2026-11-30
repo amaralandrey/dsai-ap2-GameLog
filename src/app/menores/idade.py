@@ -268,6 +268,10 @@ def verificar_de_novo(metodo):
 
 
 # ---------- moderação (IDA-11) ----------
+def suspensa_por_idade(user):
+    return user.suspensa_em is not None and user.nascimento is not None and idade(user.nascimento) < IDADE_MINIMA
+
+
 @bp.route("/admin/usuarios")
 @admin_required
 def usuarios():
@@ -276,7 +280,7 @@ def usuarios():
                             User.idade_contestada_em.is_(None), User.username_lower)
     page = paginate(q, request.args.get("page"))
     return render_template("admin/usuarios.html", page=page, faixa=lambda u: NOMES_DAS_FAIXAS[faixa_etaria(u)],
-                           aguarda=aguarda_responsavel)
+                           aguarda=aguarda_responsavel, por_idade=suspensa_por_idade)
 
 
 def _alvo(uid):
@@ -327,6 +331,8 @@ def nova_data(uid):
     alvo = _alvo(uid)
     if alvo is not None and alvo.nascimento_confiavel:
         flash("A data desta conta veio de uma verificação confiável e não é apagada.", "erro")
+    elif alvo is not None and alvo.suspensa_em is not None and not suspensa_por_idade(alvo):
+        flash("Esta conta foi suspensa pela moderação ou por um pedido de exclusão, não pela idade.", "erro")
     elif alvo is not None:
         alvo.nascimento = alvo.suspensa_em = alvo.revisao_idade_pedida_em = None
         alvo.aguardando_responsavel = alvo.idade_contestada_em is not None  # a contestação continua valendo

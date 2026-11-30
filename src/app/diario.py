@@ -34,6 +34,8 @@ def pode_ver_perfil(visitante, dono):
     """
     if visitante is not None and visitante.id == dono.id:
         return True
+    if dono.suspensa_em is not None:
+        return visitante is not None and visitante.is_admin
     if bloqueado_entre(visitante, dono):
         return False
     if not dono.perfil_privado:
@@ -46,16 +48,17 @@ def pode_ver_perfil(visitante, dono):
 
 
 def ocultos_para(visitante):
-    """Ids que `visitante` não pode ver: perfil privado ou bloqueio (a regra de `pode_ver_perfil` em SQL)."""
+    """Ids que `visitante` não pode ver: perfil privado, conta suspensa ou bloqueio (`pode_ver_perfil` em SQL)."""
     q = select(User.id).where(User.perfil_privado.is_(True))
+    suspensas = select(User.id).where(User.suspensa_em.isnot(None))
     if visitante is None:
-        return q
+        return q.union(suspensas)
     if visitante.is_admin:
         return sql_com_bloqueio(visitante.id)
     me_segue = select(Follow.follower_id).where(Follow.followed_id == visitante.id, Follow.aprovado)
     sigo = select(Follow.followed_id).where(Follow.follower_id == visitante.id, Follow.aprovado)
     q = q.where(User.id != visitante.id, User.id.not_in(me_segue), ~(sql_menor() & User.id.in_(sigo)))  # PMN-03
-    return q.union(sql_com_bloqueio(visitante.id))
+    return q.union(sql_com_bloqueio(visitante.id), suspensas)
 
 
 def perfil_ou_404(username):

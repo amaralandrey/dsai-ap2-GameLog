@@ -184,6 +184,7 @@ def test_dir_07_avaliacoes_ficam_como_usuario_removido(app, ana, client):
     assert "Usuário removido" in html and f"/u/removido-{ana}" not in html
     assert client.get(f"/u/removido-{ana}").status_code == 404
     assert client.get(f"/u/removido-{ana}/conquistas").status_code == 404
+    assert client.get(f"/api/v2/usuarios/removido-{ana}").status_code == 404
     with app.app_context():
         assert Review.query.filter_by(user_id=ana).count() == 2
         assert Status.query.filter_by(user_id=ana).count() == GameList.query.filter_by(user_id=ana).count() == 0

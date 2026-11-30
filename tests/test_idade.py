@@ -450,6 +450,24 @@ def test_ida_11_retirar_contestacao_de_conta_de_14_anos_mantem_a_espera(app, cli
     assert client.get("/listas").headers["Location"] == "/conta/pendente"
 
 
+def test_ida_11_nova_data_nao_tira_suspensao_da_moderacao(app):
+    from conftest import login
+
+    uid = make_user(app, "ana")
+    make_user(app, "chefe", role="admin")
+    with app.app_context():
+        db.session.get(User, uid).suspensa_em = tempo.agora_utc()
+        db.session.commit()
+    chefe = app.test_client()
+    login(chefe, "chefe")
+    html = chefe.get("/admin/usuarios").get_data(as_text=True)
+    assert "suspensa</span>" in html and "menor de 12" not in html and f"/admin/usuarios/{uid}/nova-data" not in html
+    chefe.post(f"/admin/usuarios/{uid}/nova-data")
+    with app.app_context():
+        u = db.session.get(User, uid)
+        assert u.suspensa_em is not None and u.nascimento is not None
+
+
 # ---------- IDA-12 ----------
 def test_ida_12_nascimento_nunca_aparece_nas_respostas(app):
     from conftest import login, make_game
