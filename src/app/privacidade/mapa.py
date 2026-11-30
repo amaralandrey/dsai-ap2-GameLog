@@ -130,11 +130,11 @@ CAMPOS = {
     **_tabela("evento_seguranca", dict(CONTA, categoria="atividade", anonimizar="apagar_linha"),
               ("id", TECNICO), ("user_id", DONO), ("tipo created_at", {})),
     **_tabela("vinculo_responsavel", dict(IDADE, categoria="identificacao", anonimizar="apagar_linha"),
-              ("id", TECNICO), ("menor_id", DONO), ("responsavel_id", {"exportar": False}),
+              ("id", TECNICO), ("menor_id", DONO), ("responsavel_id", {"exportar": False, "anonimizar": "manter"}),
               ("email_convite", {"categoria": "contato", "exportar": False}),
               ("convidado_em aceito_em recusado_em revogado_em encerrado_idade_em versao_declaracao", {})),  # RSP-01
     **_tabela("controle_parental", dict(IDADE, categoria="preferencia", anonimizar="apagar_linha"), ("id", TECNICO),
-              ("menor_id", DONO), ("alterado_por", {"exportar": False}),
+              ("menor_id", DONO), ("alterado_por", {"exportar": False, "anonimizar": "manter"}),
               ("comentarios clubes torneios perfil_publico alterado_em", {})),  # RSP-07
     **_tabela("verificacao_idade", dict(IDADE, anonimizar="apagar_linha"), ("id", TECNICO), ("user_id", DONO),
               ("metodo faixa_resultante confiavel divergente created_at", {})),
@@ -182,7 +182,8 @@ CAMPOS = {
     **_tabela("follow", SOCIAL, ("id", TECNICO), ("follower_id followed_id", {}),
               ("aprovado_em", {"finalidade": "protecao_menores", "base_legal": "obrigacao_legal"})),  # PMN-03: pedido pendente para seguir um menor
     **_tabela("bloqueio", dict(SOCIAL, categoria="preferencia"), ("id", TECNICO), ("bloqueador_id", DONO),
-              ("bloqueado_id created_at", {}), ("criado_por", {"exportar": False})),  # RSP-09: o responsável
+              ("bloqueado_id created_at", {}),
+              ("criado_por", {"exportar": False, "anonimizar": "manter"})),  # RSP-09: o responsável
     **_tabela("silencio", dict(SOCIAL, categoria="preferencia"), ("id", TECNICO), ("user_id", DONO),
               ("silenciado_id created_at", {})),
     **_tabela("activity", SOCIAL, ("id", TECNICO), ("user_id", DONO),

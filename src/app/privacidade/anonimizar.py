@@ -50,6 +50,9 @@ def _apagado(coluna):
 
 def anonimizar_conta(user):
     """Aplica o mapa à conta e às tabelas que apontam para ela; a linha do usuário fica com o id."""
+    from ..menores.responsavel import responsavel_saiu
+
+    responsavel_saiu(user)
     db.session.flush()
     usuario = User.__table__
     for filha, coluna, _ in _referencias(usuario):
