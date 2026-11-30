@@ -271,8 +271,10 @@ def excluir_conta(user, quem_pediu):
 
 
 def desligar(user):
+    from ..menores.responsavel import responsavel_saiu
     from ..tokens import revogar_todos
 
+    responsavel_saiu(user)
     user.suspensa_em, user.session_version = user.suspensa_em or now(), user.session_version + 1
     revogar_todos(user.id)
     Review.query.filter_by(user_id=user.id).update({Review.hidden: True})

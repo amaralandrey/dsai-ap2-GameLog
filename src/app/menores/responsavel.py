@@ -416,16 +416,29 @@ def bloquear_conta(menor_id, uid):
     return _voltar(menor)
 
 
+def revogar_vinculo(vinculo, texto):
+    """Revoga o vínculo; sem outro ativo, a conta de 12 a 15 volta a esperar e o menor é avisado (RSP-10)."""
+    menor = vinculo.menor
+    vinculo.revogado_em = now()
+    db.session.flush()
+    if faixa_etaria(menor) == VINCULADO and ativos(menor.id).first() is None:
+        menor.aguardando_responsavel = True
+    notificar(menor.id, "responsavel", texto=texto)
+
+
+def responsavel_saiu(user):
+    """Exclusão, desligamento ou anonimização do responsável: os controles e os bloqueios dele ficam (RSP-10)."""
+    for vinculo in ativos(responsavel_id=user.id).all():
+        revogar_vinculo(vinculo, f"{user.display_name} saiu do GameLog e deixou de ser seu responsável; "
+                                 "convide outro responsável.")
+
+
 @bp.route("/responsavel/<int:menor_id>/desvincular", methods=["POST"])
 @login_required
 def desvincular(menor_id):
     """Só o responsável desfaz o vínculo; sem outro ativo, a conta de 12 a 15 volta a esperar (RSP-10)."""
     me, menor = vinculo_do_painel(menor_id)
-    ativos(menor.id, me.id).one().revogado_em = now()
-    db.session.flush()
-    if faixa_etaria(menor) == VINCULADO and ativos(menor.id).first() is None:
-        menor.aguardando_responsavel = True
-    notificar(menor.id, "responsavel", texto=f"{me.display_name} desfez o vínculo de responsável.")
+    revogar_vinculo(ativos(menor.id, me.id).one(), f"{me.display_name} desfez o vínculo de responsável.")
     db.session.commit()
     flash(f"Vínculo com {menor.display_name} desfeito.", "ok")
     return redirect("/responsavel")
