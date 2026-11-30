@@ -368,6 +368,28 @@ def test_rsp_10_desvincular_volta_a_esperar_sem_outro_vinculo(app, familia):
     assert [v.revogado_em is not None for v in vinculos(app)] == [True, True]
 
 
+
+def test_rsp_10_vinculado_que_verifica_a_idade_de_novo_nao_volta_a_esperar(app, familia):
+    vincular(app)
+    r = cliente(app, "lia").post("/conta/idade/autodeclaracao", data={"nascimento": nascimento_iso(14)})
+    assert r.headers["Location"] == "/conta/idade"
+    with app.app_context():
+        lia = db.session.get(User, familia["lia"])
+        assert not lia.aguardando_responsavel
+        lia.created_at = tempo.agora_utc() - timedelta(days=40)
+        db.session.commit()
+        assert retencao.pendentes_vencidas(tempo.agora_utc()) == []
+
+
+def test_rsp_10_retirar_contestacao_de_vinculado_nao_volta_a_esperar(app, familia):
+    vincular(app)
+    make_user(app, "chefe", role="admin")
+    chefe = cliente(app, "chefe")
+    chefe.post(f"/admin/usuarios/{familia['lia']}/contestar-idade")
+    chefe.post(f"/admin/usuarios/{familia['lia']}/retirar-contestacao")
+    with app.app_context():
+        assert not db.session.get(User, familia["lia"]).aguardando_responsavel
+
 # ---------- RSP-11 ----------
 def test_rsp_11_aos_16_o_vinculo_encerra_por_idade(app, familia):
     vincular(app)
