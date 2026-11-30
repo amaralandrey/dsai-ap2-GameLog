@@ -15,7 +15,7 @@ from .. import tempo
 from ..emails import enviar_email
 from ..jobs import agenda_padrao, tarefa
 from ..menores.idade import aguarda_responsavel
-from ..models import AuditLog, EmailSaida, Incidente, Job, LoginAttempt, Notificacao, User, db
+from ..models import AuditLog, EmailSaida, Incidente, Job, LoginAttempt, Notificacao, User, VinculoResponsavel, db
 from ..util import admin_required, current_user
 from . import mapa
 from .anonimizar import DOMINIO, anonimizar_conta, apagar_conta
@@ -95,8 +95,9 @@ def pendentes_vencidas(agora):
 
     Com RSP, o vínculo aceito tira `aguardando_responsavel` da conta, e ela sai desta lista sem outra mudança.
     """
+    ja_vinculadas = select(VinculoResponsavel.menor_id).where(VinculoResponsavel.aceito_em.isnot(None))
     return [u for u in _usuarios(agora, User.aguardando_responsavel.is_(True), User.idade_contestada_em.is_(None),
-                                 User.created_at < agora - timedelta(days=PENDENTE_DIAS))
+                                 User.created_at < agora - timedelta(days=PENDENTE_DIAS), User.id.not_in(ja_vinculadas))
             if aguarda_responsavel(u)]
 
 
