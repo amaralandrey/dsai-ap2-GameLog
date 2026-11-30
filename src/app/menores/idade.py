@@ -139,6 +139,11 @@ def pedir_aprovacao_dos_seguidores(user):
     Follow.query.filter(Follow.followed_id == user.id).update({Follow.aprovado_em: null()}, synchronize_session=False)
 
 
+def sem_responsavel(user, faixa):
+    from .responsavel import ativos
+    return faixa == VINCULADO and ativos(user.id).first() is None
+
+
 def registrar(user, resultado):
     """Aplica o resultado, grava o histórico e devolve a faixa; quem chama faz o commit.
 
@@ -153,7 +158,7 @@ def registrar(user, resultado):
     if idade(user.nascimento) < IDADE_MINIMA:
         user.suspensa_em = user.suspensa_em or now()
     faixa = faixa_etaria(user)
-    user.aguardando_responsavel = faixa == VINCULADO
+    user.aguardando_responsavel = sem_responsavel(user, faixa)
     if faixa != ADULTO:
         user.perfil_privado = True  # PMN-02: a configuração mais protetiva por padrão (ECA Digital art. 7º)
         if era_adulto:
@@ -309,7 +314,7 @@ def retirar_contestacao(uid):
     alvo = _alvo(uid)
     if alvo is not None and alvo.idade_contestada_em is not None:
         alvo.idade_contestada_em = None
-        alvo.aguardando_responsavel = alvo.nascimento is not None and faixa_de(alvo.nascimento) == VINCULADO
+        alvo.aguardando_responsavel = bool(alvo.nascimento) and sem_responsavel(alvo, faixa_de(alvo.nascimento))
         _auditar("idade.retirar_contestacao", alvo)
         flash(f"Contestação da idade de @{alvo.username} retirada.", "ok")
     return redirect("/admin/usuarios")
