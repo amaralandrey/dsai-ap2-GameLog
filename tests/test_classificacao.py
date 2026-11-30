@@ -8,6 +8,8 @@ from app.fontes import arquivo, rawg, steam
 from app.menores import classificacao as cls
 from app.models import AuditLog, Game, GameList, ListItem, Review, db
 from conftest import login, make_game, make_user
+from test_api_v2_tokens import token
+from test_mcp import chamar
 
 JOGOS = {"Livre": "L", "Teen": "14", "Adulto": "18", "Sem Faixa": None}
 
@@ -236,6 +238,33 @@ def test_cls_07_contagem_e_paginacao_ja_filtradas(app):
     assert "13 jogos" in html or "13 resultado" in html
     assert "Próxima" not in html and "Jogo 01" not in html
 
+
+
+def test_cls_07_mcp_filtra_pela_idade_do_dono_do_token(app, catalogo):
+    conta(app, "ana", 16)
+    texto = token(app, "ana")
+    busca = chamar(app, texto, "buscar_jogos", {"termo": "a", "limite": 20})["result"]["structuredContent"]
+    assert {j["titulo"] for j in busca["jogos"]} == {"Livre", "Teen", "Sem Faixa"}
+    for nome, argumentos in (("detalhes_jogo", {"slug": "adulto"}),
+                             ("registrar_sessao", {"slug": "adulto", "duracao_min": 30})):
+        r = chamar(app, texto, nome, argumentos)["result"]
+        assert r["isError"] and r["content"][0]["text"] == "jogo não encontrado", nome
+    assert not chamar(app, token(app, "autor"), "detalhes_jogo", {"slug": "adulto"})["result"]["isError"]
+
+
+def test_cls_07_exportar_lista_de_outra_pessoa_filtra_pela_idade(app, catalogo):
+    conta(app, "ana", 12)
+    with app.app_context():
+        lista = GameList(user_id=catalogo, name="Todos", public=True)
+        db.session.add(lista)
+        db.session.flush()
+        db.session.add_all(ListItem(list_id=lista.id, game_id=g.id, position=i)
+                           for i, g in enumerate(Game.query.order_by(Game.id)))
+        db.session.commit()
+        lid = lista.id
+    assert vistos(cliente(app, "ana").get(f"/listas/{lid}/exportar.json").get_data(as_text=True)) == {
+        "Livre", "Sem Faixa"}
+    assert vistos(cliente(app, "autor").get(f"/listas/{lid}/exportar.json").get_data(as_text=True)) == set(JOGOS)
 
 # ---------- CLS-08 ----------
 def test_cls_08_pagina_direta_com_aviso(app, catalogo):
