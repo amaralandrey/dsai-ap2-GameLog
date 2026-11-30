@@ -13,6 +13,7 @@ from .diario import ler_data, pode_ver_perfil, registrar_sessao
 from .listas import adicionar_jogo, definir_status
 from .listas_inteligentes import dados_da_lista
 from .menores.politica import pode
+from .privacidade.anonimizar import anonimizada
 from .models import (STATUSES, Conquista, Game, GameList, ListItem, SessaoJogo, Status, User, UsuarioConquista, db,
                      visible_games)
 from .rankings import CATEGORIAS, ESCOPOS, linhas_do_ranking
@@ -192,7 +193,7 @@ def avaliacoes(slug):
 
 def usuario_visivel(username):
     dono = User.query.filter_by(username_lower=username.lower()).first()
-    if dono is None or not pode_ver_perfil(visitante(), dono):
+    if dono is None or anonimizada(dono) or not pode_ver_perfil(visitante(), dono):
         return None
     return dono
 
