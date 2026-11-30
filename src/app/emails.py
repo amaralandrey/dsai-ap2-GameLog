@@ -211,6 +211,11 @@ def remover_corpo(email):
         email.corpo_texto = email.corpo_html = CORPO_REMOVIDO
 
 
+def ultima_tentativa(email):
+    job = Job.query.filter_by(chave_unica=f"email:{email.id}", status="rodando").first()
+    return job is not None and job.tentativas + 1 >= job.max_tentativas
+
+
 @tarefa("enviar_email")
 def processar(email_id):
     """Envia um e-mail `pendente`; um já enviado (ou suprimido) não sai de novo num job repetido (EML-04)."""
@@ -225,7 +230,7 @@ def processar(email_id):
         (entregar_smtp if backend() == "smtp" else entregar_console)(mensagem(email))
     except (smtplib.SMTPException, OSError) as exc:
         codigo, email.erro = codigo_smtp(exc), descrever(exc)
-        permanente = codigo is not None and 500 <= codigo < 600
+        permanente = codigo is not None and 500 <= codigo < 600 or ultima_tentativa(email)
         if permanente:
             email.status = "falhou"
             remover_corpo(email)
