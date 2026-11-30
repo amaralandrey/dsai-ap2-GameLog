@@ -2,6 +2,7 @@ import re
 from dataclasses import dataclass
 from typing import Callable
 
+from flask import g
 from werkzeug.datastructures import MultiDict
 
 from .. import serializadores
@@ -107,6 +108,7 @@ def _executar(token, alvo, argumentos):
         return falha("escopo insuficiente"), 403
     if problema := validar(alvo.schema, argumentos):
         return falha(problema), 422
+    g.token = token
     saida = alvo.executar(token, argumentos)
     if not saida["isError"]:
         return saida, 200

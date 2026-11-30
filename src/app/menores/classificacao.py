@@ -3,7 +3,7 @@
 Não existe tabela oficial de `required_age` nem de ESRB para ClassInd: as duas tabelas abaixo são uma equivalência da
 dupla, que arredonda sempre para a faixa mais restritiva. O filtro por idade entra em `visible_games()` (PMN).
 """
-from flask import g, has_request_context
+from flask import g, has_app_context, has_request_context
 from sqlalchemy import or_
 
 FAIXAS = ("L", "6", "10", "12", "14", "16", "18")
@@ -71,16 +71,17 @@ def condicao(anos):
 
 
 def usuario_da_requisicao():
+    token = g.get("token") if has_app_context() else None
+    dono = token.user if token is not None else None
     if not has_request_context():
-        return None
+        return dono
     from ..util import current_user
 
-    token = g.get("token")
-    return current_user() or (token.user if token is not None else None)
+    return current_user() or dono
 
 
 def filtro_da_requisicao():
-    """Condições SQL para `visible_games()`: vazio fora de requisição, para visitante e para adulto."""
+    """Condições SQL para `visible_games()`: vazio sem usuário nem token, para visitante e para adulto."""
     anos = idade_limite(usuario_da_requisicao())
     return [] if anos is None else [condicao(anos)]
 
