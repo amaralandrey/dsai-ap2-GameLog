@@ -191,6 +191,19 @@ def test_eml_04_falha_temporaria_tenta_de_novo(app, smtp, relogio):
     assert rodar(app)["ok"] == 1 and linha(app, eid).status == "enviado" and len(smtp.enviadas) == 1
 
 
+
+def test_eml_04_falha_temporaria_na_ultima_tentativa_marca_falhou(app, smtp, relogio):
+    smtp.erros.extend(smtplib.SMTPResponseException(451, b"tente mais tarde") for _ in range(5))
+    eid = enviar(app, usuario(app), "recuperar_senha", link="https://gamelog.test/senha/redefinir/segredo")
+    for _ in range(4):
+        rodar(app)
+        assert linha(app, eid).status == "pendente"
+        relogio.momento += timedelta(hours=7)
+    assert rodar(app)["mortos"] == 1
+    e = linha(app, eid)
+    assert e.status == "falhou" and "451" in e.erro and job_do(app, eid).status == "morto"
+    assert "segredo" not in e.corpo_texto and "segredo" not in (e.corpo_html or "")
+
 def test_eml_04_conexao_recusada_tambem_e_temporaria(app, smtp):
     smtp.erros.append(ConnectionRefusedError("sem conexão"))
     eid = enviar(app, usuario(app))
